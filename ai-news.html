@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A concise daily briefing of the latest AI news, models, agents, research and robotics.">
+  <title>AI Radar | Renu's Dev</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="news-page">
+  <header class="site-header">
+    <a class="brand" href="index.html"><span class="brand-mark">R.</span><span>RENU<span class="muted">’S</span> DEV</span></a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+    <nav id="mainNav"><a href="index.html#about">About</a><a href="index.html#experience">Experience</a><a href="index.html#projects">Projects</a><a href="index.html#skills">Skills</a><a class="nav-cta" href="index.html#contact">Let's connect ↗</a><button class="theme-toggle" id="themeToggle" type="button">☼ Light</button></nav>
+  </header>
+  <main class="news-main">
+    <section class="news-intro">
+      <div><p class="eyebrow">05 / DAILY AI BRIEFING</p><h1>The AI <span class="gradient-text">Radar.</span></h1><p class="news-lede">The latest developments in AI, explained simply. Six stories worth your attention.</p></div>
+      <div class="news-intro-side"><span class="radar-orb">✳</span><span class="news-live" id="newsUpdated">Checking latest updates…</span></div>
+    </section>
+    <div class="news-controls"><span class="news-window">LATEST 48 HOURS · TOP 6 STORIES</span><button id="refreshNews" class="refresh-button" type="button">↻ Refresh news</button></div>
+    <section id="newsList" class="news-list" aria-live="polite"><div class="news-loading">Loading the latest AI developments…</div></section>
+    <p class="news-disclaimer">Stories are collected from Google News RSS. Summaries are generated from available article descriptions. Open the original article for full context.</p>
+  </main>
+  <footer><a class="brand" href="index.html"><span class="brand-mark">R.</span><span>RENU<span class="muted">’S</span> DEV</span></a><span>Curiosity, one update at a time.</span><a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">BACK TO TOP ↑</a></footer>
+  <script src="ai-news.js"></script>
+</body></html>
