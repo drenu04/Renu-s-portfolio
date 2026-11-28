@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/ai-news.js": {
+      "runtime": "nodejs20.x"
+    }
+  }
+}
