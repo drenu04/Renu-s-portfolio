@@ -1,5 +1,4 @@
 const newsList = document.getElementById("newsList");
-const updatedLabel = document.getElementById("newsUpdated");
 const refreshButton = document.getElementById("refreshNews");
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const formatTime = value => {
@@ -19,13 +18,13 @@ function renderStories(stories) {
     const image = story.image && /^https:\/\//i.test(story.image)
       ? `<img class="news-image" src="${escapeHTML(story.image)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'news-image news-image-fallback',innerHTML:'<span>✳</span><small>AI NEWS</small>'}))">`
       : fallbackVisual(story.category);
-    const bullets = (story.highlights || []).slice(0, 3);
+    const bullets = (story.highlights || []).map(point => String(point).replace(/&nbsp;|&#160;|\u00a0/gi, " ").replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 3);
     return `<article class="news-story ${index === 0 ? "news-story-featured" : ""}">
       ${image}
       <div class="news-story-content">
         <div class="news-story-meta"><span>${escapeHTML(story.category || "AI NEWS")}</span><time>${escapeHTML(formatTime(story.publishedAt))}</time></div>
         <h2>${escapeHTML(story.title)}</h2>
-        ${bullets.length ? `<ul>${bullets.map(point => `<li>${escapeHTML(point)}</li>`).join("")}</ul>` : `<p class="news-no-summary">Open the original report for the full story and details.</p>`}
+        ${bullets.length ? `<ul>${bullets.map(point => `<li>${escapeHTML(point)}</li>`).join("")}</ul>` : `<p class="news-no-summary">A detailed summary isn't available in the news feed yet. Read the original report for the full context.</p>`}
         <div class="news-story-footer"><span>${escapeHTML(story.source || "News source")}</span>${story.link ? `<a href="${escapeHTML(story.link)}" target="_blank" rel="noopener noreferrer">Read full article ↗</a>` : ""}</div>
       </div>
     </article>`;
@@ -34,17 +33,14 @@ function renderStories(stories) {
 async function loadNews() {
   refreshButton.disabled = true;
   refreshButton.textContent = "↻ Updating…";
-  updatedLabel.textContent = "Fetching recent stories…";
   try {
     const response = await fetch("/api/ai-news?refresh=" + Date.now(), { headers: { Accept: "application/json" }, cache: "no-store" });
     if (!response.ok) throw new Error("News request failed");
     const payload = await response.json();
     const stories = Array.isArray(payload.stories) ? payload.stories.slice(0, 6) : [];
     renderStories(stories);
-    updatedLabel.textContent = "Updated " + new Date(payload.updatedAt || Date.now()).toLocaleTimeString("en-IN", {hour:"numeric",minute:"2-digit"});
   } catch (error) {
     newsList.innerHTML = `<div class="news-empty"><strong>Live AI news is temporarily unavailable.</strong><span>Please try again shortly. No sample or outdated headlines are displayed.</span></div>`;
-    updatedLabel.textContent = "Feed temporarily unavailable";
   } finally {
     refreshButton.disabled = false;
     refreshButton.textContent = "↻ Refresh news";
