@@ -1,0 +1,83 @@
+const FEED_URL = "https://news.google.com/rss/search?q=(OpenAI+OR+ChatGPT+OR+DeepSeek+OR+Anthropic+OR+Claude+OR+Gemini+OR+Google+DeepMind+OR+Meta+AI+OR+xAI+OR+NVIDIA+AI+OR+AI+agents+OR+robotics)+when%3A2d&hl=en-IN&gl=IN&ceid=IN%3Aen";
+
+function decodeEntities(value = "") {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_, code) => String.fromCharCode(parseInt(code, 16)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tag(item, name) {
+  const match = item.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, "i"));
+  return match ? decodeEntities(match[1]) : "";
+}
+
+function categoryFor(title, description) {
+  const text = `${title} ${description}`.toLowerCase();
+  if (/robot|humanoid|autonomous vehicle|drone/.test(text)) return "Robotics";
+  if (/research|paper|study|benchmark|scientist|breakthrough/.test(text)) return "Research";
+  if (/agent|copilot|automation|workflow/.test(text)) return "AI Agents";
+  if (/app|tool|developer|coding|chip|gpu|infrastructure|platform/.test(text)) return "Tools";
+  return "Models";
+}
+
+function highlightsFrom(description, title) {
+  const cleaned = description
+    .replace(/\s*[|–-]\s*[^|–-]{2,70}$/, "")
+    .replace(new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), "")
+    .replace(/^\s*[.:|–-]+\s*/, "")
+    .trim();
+  if (!cleaned) return [];
+  const sentences = cleaned.match(/[^.!?]+[.!?]?/g) || [cleaned];
+  return sentences.map(s => s.trim()).filter(s => s.length > 24).slice(0, 2);
+}
+
+export default async function handler(request, response) {
+  try {
+    const response = await fetch(FEED_URL, {
+      headers: { "User-Agent": "RenuPortfolio-AINews/1.0" },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error(`News feed returned ${response.status}`);
+    const xml = await response.text();
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map(match => match[1]);
+    const now = Date.now();
+    const cutoff = now - 48 * 60 * 60 * 1000;
+    const seen = new Set();
+
+    const stories = items.map(item => {
+      const title = tag(item, "title");
+      const description = tag(item, "description");
+      const published = Date.parse(tag(item, "pubDate"));
+      const link = tag(item, "link");
+      if (!title || !Number.isFinite(published) || published < cutoff || published > now + 60 * 60 * 1000) return null;
+      const key = title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (seen.has(key)) return null;
+      seen.add(key);
+      return {
+        category: categoryFor(title, description),
+        title,
+        highlights: highlightsFrom(description, title),
+        publishedAt: new Date(published).toISOString(),
+        link
+      };
+    }).filter(Boolean).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 15);
+
+    response.setHeader("Cache-Control", "public, s-maxage=900, stale-while-revalidate=300");
+    response.setHeader("Content-Type", "application/json; charset=utf-8");
+    return response.status(200).json({ updatedAt: new Date().toISOString(), windowHours: 48, stories });
+  } catch (error) {
+    console.error("AI news feed error:", error);
+    response.setHeader("Cache-Control", "no-store");
+    return response.status(502).json({ error: "The live AI news feed is temporarily unavailable." });
+  }
+};
